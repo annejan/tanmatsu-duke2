@@ -12,7 +12,7 @@
 | Shape | 800x475 (default) or 640x480 (4:3), F5 | fills the panel; the original was 4:3 |
 | Speed | a step takes `speed / 120` s: 15 a second at the normal speed 8 | RigelEngine's author measured 15 on real PCs |
 | Smooth scrolling | none | first the original's movement |
-| Music | IMF at 280 Hz through DOSBox's OPL2 in `float` | as in tanmatsu-titus |
+| Music | IMF at 280 Hz through DOSBox's OPL2 in `float`, without `double` and `pow()` while it plays | from tanmatsu-titus, made cheaper: see "The sound chip" |
 | Effects | the option of the game: Sound Blaster (VOC, with ADPCM), AdLib, PC speaker | on without an options file: Sound Blaster and music |
 | First screens | kept: Apogee's notice, HYPE at the first run, logo, films, story, demo | it is the game's own start |
 
@@ -38,6 +38,20 @@ and the old file stays. The files `-ST`, `-SB` and `-SZ` (start of the level,
 backup, beacon) stay in memory: the original writes one at each level.
 
 `/sd/dosbox/duke2` is only read. Saved games in it are not taken over.
+
+### The sound chip
+
+On the badge the mixer took up to 786 ms of each second of one core. The OPL2
+emulator did a multiplication in `double` for each operator and sample, which
+the P4 has no unit for, and up to 12 calls of `pow()` for each new note. Now the
+inner loop is all `float`, the operator functions are inlined, and the values of
+`pow()` come from tables made at the start.
+
+The sound is the same bit for bit: the old and the new emulator gave the same
+61 million samples for random register writes (percussion, vibrato and tremolo
+included; with and without fused multiply-add), and the `play`, `tour` and
+`demo` scripts gave the same sound files and pictures. How much it saves on the
+badge is not measured yet.
 
 ## Licence position
 
@@ -66,7 +80,8 @@ backup, beacon) stay in memory: the original writes one at each level.
 | | three pictures of the port, two of the panel | about 1.9 MB |
 | Internal, static | code in IRAM, data | about 122,000 |
 
-Estimate: about 22 MB of PSRAM stays free. Not measured on the badge.
+Measured on the badge: at least 24.1 MB of PSRAM and 308 KB of internal memory
+stay free, and 60 KB of the game task's stack.
 
 ## Measured on a PC
 
@@ -91,6 +106,25 @@ finding:
 "By eye" means pictures of a script's run. Nothing was compared with the
 original program on DOS.
 
+## Measured on the badge
+
+Test build 2017f6b, 29 December 2026, the scripts `play`, `demo` and `tour`. All
+three ended by themselves with "The engine ended (0)". No error in the logs.
+
+| What | Result |
+|---|---|
+| `tour` | all 32 levels; Duke died in 2.6 and 3.4, and the level began again |
+| `demo` | episode 5, levels 1 to 4, to the end |
+| `play` | save, restore, options and pause; the pictures are right by eye |
+| Pictures a second | 14 to 15 in the levels, which is the game's own speed; up to 44 in fades |
+| A picture | 2.1 to 2.6 ms to convert, under 0.1 ms to hand over |
+| Sound, before the emulator was made cheaper | median 490 to 510, at most 786 ms a second of one core; slowest block 23.8 ms; 44,100 samples a second without a dip |
+| Idle | core 0: 86 to 97 %; core 1: at least 20 % |
+| Memory free, least | 24.1 MB PSRAM, 308 KB internal |
+
+The log of that build names the picture as 475x760. That line was written before
+the shape was set; the pictures themselves were 800x475. Fixed since.
+
 ## Known differences from the original
 
 - Letters N-U-K-E-M are counted by Rigel in `gmMerchCollected`; it is the
@@ -104,8 +138,11 @@ original program on DOS.
 
 ## Not tested
 
-- Anything on the badge: speed, sound, keys, gamepad, power button, card.
-- Play by a person: the feel at 15 steps a second, two keys at once.
+- Play by a person: the feel at 15 steps a second, two keys at once, the power
+  button, the volume keys.
+- On the badge: a USB gamepad, the game without its films, a full card, and the
+  release build.
+- The files that ZOOM Platform sells. GOG's were used.
 - A level finished by hand. The tests end levels with a test order; the
   recorded game ends three by itself.
 - The bosses. The random keys reach their levels; nobody beat one.
@@ -125,6 +162,21 @@ launcher by itself. Take `script.txt` away afterwards.
 | 29 December 2026 | 0.1.0, 2017f6b: test build 810,352 bytes (13 pages of AppFS), release build 643,072 bytes (10 pages) | not yet on a badge |
 
 ## Lessons for the skill
+
+- DOSBox's `adlibemu.c`, also with `fltype` as `float`, has `/16.0` in
+  `operator_output` and `0.00000001` in the release phase: both make GCC call
+  the software `double` routines for each operator and sample. `16.0f` and
+  `0.00000001f` give the same samples bit for bit. Look for `__muldf3` and
+  `__extendsfdf2` in the disassembly of an inner loop. tanmatsu-titus has the
+  same file. Source: `components/duke2/opl2/adlibemu.c`. Badge: load before 786
+  ms/s, after not measured. Belongs: audio.md.
+- `tpk_display_init()` logs the size of the picture with the aspect of that
+  moment. Set the aspect before it, or the log names a size that never comes on
+  the panel. Source: `port/dk_tanmatsu.c`. Badge: yes, the wrong line. Belongs:
+  the port kit's display notes.
+- ZOOM Platform's product pages are drawn by a script; `public/product/<name>`
+  on the same site gives the same data as JSON, with `sales_allowed` and
+  `price`. Source: `curl`, 29 December 2026. Badge: no. Belongs: release.md.
 
 - Two reconstructions from one disassembly fit together: Rigel's C logic has no
   shell, D2R has the shell in 16-bit C. Macros on the one state structure, plus

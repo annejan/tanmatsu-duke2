@@ -7,13 +7,16 @@ rules of the game come from
 the score bar, the story and the bonus screens from
 [Duke2Reconstructed](https://github.com/lethal-guitar/Duke2Reconstructed).
 
-**Status:** tested on a PC with scripts. Not yet run on a badge.
+**Status:** version 0.1.0. Scripts played it on the badge: all 32 levels, the
+game's own demo, saving and loading.
+Nobody has played it by hand yet.
 
 You need the files of the full game. The app and this repository contain no
-game data. ZOOM Platform lists
-[Duke Nukem II](https://www.zoom-platform.com/product/duke-nukem-2). GOG no
-longer sells it; a copy that you bought there works. The shareware version
-does not work with this app.
+game data. ZOOM Platform sells
+[Duke Nukem II](https://www.zoom-platform.com/product/duke-nukem-2). Steam and
+GOG do not sell it any more; a copy that you bought at GOG works. This port was
+tested with GOG's files, not with the ones from ZOOM Platform. The shareware
+version does not work with this app.
 
 ## Game data
 
@@ -63,6 +66,26 @@ A saved game starts at the beginning of its level, as in the original.
 A name with the gamepad: up and down change the letter, right goes to the next
 one, left takes one away, A is Enter.
 
+## Tested
+
+On the badge, on 29 December 2026, with a test build and scripts that press the
+keys:
+
+- All 32 levels of the four episodes, each for a short time, with the bonus
+  screens and the endings.
+- The recorded game that comes with Duke Nukem II, four levels, to its end.
+- A new game, saving, loading, the options and the pause.
+- Levels run at 14 to 15 pictures a second, the speed of the original. 24 MB
+  of memory stays free.
+- The owner watched and listened: "looking and sounding good".
+
+On a PC, with the same code: each level with random keys, all menus with the
+keys alone and with a gamepad's buttons alone, a save cut off at each byte, and
+a full card.
+
+Not tested: play by hand, the bosses, a USB gamepad on the badge, and the game
+without its films on the badge.
+
 ## Build
 
 ```
@@ -86,9 +109,12 @@ runs all tests there. `NOTES.md` has the decisions and the measurements.
 
 GPL-3.0-or-later as a whole. `LICENSE` lists the parts.
 
-RigelEngine's rules and Duke2Reconstructed were made from a disassembly of the
-original program. The owners of the game have not published its source code and
-have not given a licence for them.
+This port has no source code from the makers of the game. The author of
+RigelEngine and Duke2Reconstructed wrote both by taking the original program
+apart (a disassembly) and put them under the GPL. The owners of Duke Nukem II
+have not published its source code, and as far as we know they have not given
+permission for these two projects. The GPL covers what the authors of the
+projects and of this port wrote; it cannot give rights in the original game.
 
 Duke Nukem II is the property of its owners. This port is not made, endorsed or
 supported by them, or by the author of the two engines.

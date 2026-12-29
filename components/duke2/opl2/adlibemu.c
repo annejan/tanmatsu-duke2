@@ -32,6 +32,10 @@
 
 #define fltype float  // tanmatsu-titus: was double; the ESP32-P4 has no unit for that
 
+// tanmatsu-duke2: the inner loop has no double and no function pointer any
+// more, and pow() only runs in adlib_init(), for tables of every value that the
+// registers can ask for. The samples are the same bit for bit.
+
  /*
  define attribution that inlines/forces inlining of a function (optional)
  */
@@ -186,6 +190,13 @@ void change_feedback(Bitu chanbase, op_type* op_pt);
 
 static Bit32u generator_add;	// should be a chip parameter
 
+// tanmatsu-duke2: every result of pow() that depends on the registers
+#define RATES		(15+3+1)	// rate 0..15 and toff>>2 (0..3)
+#define VOLUMES		(4*(63+56)+1)	// vol_in in steps of 1/4: level 0..63 and key scale 0..56
+static fltype attack_f[4][RATES];
+static fltype decrel_mul[4][RATES];
+static fltype vol_tab[VOLUMES];
+
 static fltype recipsamp;	// inverse of sampling rate
 static Bit16s wavtable[WAVEPREC*3];	// wave form table
 
@@ -299,7 +310,7 @@ static const fltype decrelconst[4] = {
 };
 
 
-void operator_advance(op_type* op_pt, Bit32s vib) {
+static OPL_INLINE void operator_advance(op_type* op_pt, Bit32s vib) {
 	op_pt->wfpos = op_pt->tcount;						// waveform position
 	
 	// advance waveform time
@@ -309,7 +320,7 @@ void operator_advance(op_type* op_pt, Bit32s vib) {
 	op_pt->generator_pos += generator_add;
 }
 
-void operator_advance_drums(op_type* op_pt1, Bit32s vib1, op_type* op_pt2, Bit32s vib2, op_type* op_pt3, Bit32s vib3) {
+static void operator_advance_drums(op_type* op_pt1, Bit32s vib1, op_type* op_pt2, Bit32s vib2, op_type* op_pt3, Bit32s vib3) {
 	Bit32u c1 = op_pt1->tcount/FIXEDPT;
 	Bit32u c3 = op_pt3->tcount/FIXEDPT;
 	Bit32u phasebit = (((c1 & 0x88) ^ ((c1<<5) & 0x80)) | ((c3 ^ (c3<<2)) & 0x20)) ? 0x02 : 0x00;
@@ -346,7 +357,7 @@ void operator_advance_drums(op_type* op_pt1, Bit32s vib1, op_type* op_pt2, Bit32
 
 // output level is sustained, mode changes only when operator is turned off (->release)
 // or when the keep-sustained bit is turned off (->sustain_nokeep)
-void operator_output(op_type* op_pt, Bit32s modulator, Bit32s trem) {
+static OPL_INLINE void operator_output(op_type* op_pt, Bit32s modulator, Bit32s trem) {
 	if (op_pt->op_state != OF_TYPE_OFF) {
 		op_pt->lastcval = op_pt->cval;
 		Bit32u i = (Bit32u)((op_pt->wfpos+modulator)/FIXEDPT);
@@ -356,19 +367,14 @@ void operator_output(op_type* op_pt, Bit32s modulator, Bit32s trem) {
 		// step_amp: 0.0 to 1.0
 		// vol  : 1/2^14 to 1/2^29 (/0x4000; /1../0x8000)
 
-		op_pt->cval = (Bit32s)(op_pt->step_amp*op_pt->vol*op_pt->cur_wform[i&op_pt->cur_wmask]*trem/16.0);
+		op_pt->cval = (Bit32s)(op_pt->step_amp*op_pt->vol*op_pt->cur_wform[i&op_pt->cur_wmask]*trem/16.0f);
 	}
 }
 
 
-// no action, operator is off
-void operator_off(op_type* op_pt) {
-	(void) op_pt;
-}
-
 // output level is sustained, mode changes only when operator is turned off (->release)
 // or when the keep-sustained bit is turned off (->sustain_nokeep)
-void operator_sustain(op_type* op_pt) {
+static OPL_INLINE void operator_sustain(op_type* op_pt) {
 	Bit32u num_steps_add = op_pt->generator_pos/FIXEDPT;	// number of (standardized) samples
 	for (Bit32u ct=0; ct<num_steps_add; ct++) {
 		op_pt->cur_env_step++;
@@ -377,9 +383,9 @@ void operator_sustain(op_type* op_pt) {
 }
 
 // operator in release mode, if output level reaches zero the operator is turned off
-void operator_release(op_type* op_pt) {
+static void operator_release(op_type* op_pt) {
 	// ??? boundary?
-	if (op_pt->amp > 0.00000001) {
+	if (op_pt->amp > 0.00000001f) {
 		// release phase
 		op_pt->amp *= op_pt->releasemul;
 	}
@@ -388,7 +394,7 @@ void operator_release(op_type* op_pt) {
 	for (Bit32u ct=0; ct<num_steps_add; ct++) {
 		op_pt->cur_env_step++;						// sample counter
 		if ((op_pt->cur_env_step & op_pt->env_step_r)==0) {
-			if (op_pt->amp <= 0.00000001) {
+			if (op_pt->amp <= 0.00000001f) {
 				// release phase finished, turn off this operator
 				op_pt->amp = 0.0;
 				if (op_pt->op_state == OF_TYPE_REL) {
@@ -403,7 +409,7 @@ void operator_release(op_type* op_pt) {
 
 // operator in decay mode, if sustain level is reached the output level is either
 // kept (sustain level keep enabled) or the operator is switched into release mode
-void operator_decay(op_type* op_pt) {
+static void operator_decay(op_type* op_pt) {
 	if (op_pt->amp > op_pt->sustain_level) {
 		// decay phase
 		op_pt->amp *= op_pt->decaymul;
@@ -432,14 +438,14 @@ void operator_decay(op_type* op_pt) {
 
 // operator in attack mode, if full output level is reached,
 // the operator is switched into decay mode
-void operator_attack(op_type* op_pt) {
+static void operator_attack(op_type* op_pt) {
 	op_pt->amp = ((op_pt->a3*op_pt->amp + op_pt->a2)*op_pt->amp + op_pt->a1)*op_pt->amp + op_pt->a0;
 
 	Bit32u num_steps_add = op_pt->generator_pos/FIXEDPT;		// number of (standardized) samples
 	for (Bit32u ct=0; ct<num_steps_add; ct++) {
 		op_pt->cur_env_step++;	// next sample
 		if ((op_pt->cur_env_step & op_pt->env_step_a)==0) {		// check if next step already reached
-			if (op_pt->amp > 1.0) {
+			if (op_pt->amp > 1.0f) {
 				// attack phase finished, next: decay
 				op_pt->op_state = OF_TYPE_DEC;
 				op_pt->amp = 1.0;
@@ -456,21 +462,21 @@ void operator_attack(op_type* op_pt) {
 }
 
 
-typedef void (*optype_fptr)(op_type*);
-
-const optype_fptr opfuncs[6] = {
-	operator_attack,
-	operator_decay,
-	operator_release,
-	operator_sustain,	// sustain phase (keeping level)
-	operator_release,	// sustain_nokeep phase (release-style)
-	operator_off
-};
+static OPL_INLINE void operator_envelope(op_type* op_pt) {
+	switch (op_pt->op_state) {
+	case OF_TYPE_ATT: operator_attack(op_pt); break;
+	case OF_TYPE_DEC: operator_decay(op_pt); break;
+	case OF_TYPE_SUS: operator_sustain(op_pt); break;	// sustain phase (keeping level)
+	case OF_TYPE_REL:
+	case OF_TYPE_SUS_NOKEEP: operator_release(op_pt); break;	// sustain_nokeep phase (release-style)
+	default: break;	// no action, operator is off
+	}
+}
 
 void change_attackrate(Bitu regbase, op_type* op_pt) {
 	Bits attackrate = adlibreg[ARC_ATTR_DECR+regbase]>>4;
 	if (attackrate) {
-		fltype f = (fltype)(pow(FL2,(fltype)attackrate+(op_pt->toff>>2)-1)*attackconst[op_pt->toff&3]*recipsamp);
+		fltype f = attack_f[op_pt->toff&3][attackrate+(op_pt->toff>>2)];
 		// attack rate coefficients
 		op_pt->a0 = (fltype)(0.0377*f);
 		op_pt->a1 = (fltype)(10.73*f+1);
@@ -510,8 +516,7 @@ void change_decayrate(Bitu regbase, op_type* op_pt) {
 	Bits decayrate = adlibreg[ARC_ATTR_DECR+regbase]&15;
 	// decaymul should be 1.0 when decayrate==0
 	if (decayrate) {
-		fltype f = (fltype)(-7.4493*decrelconst[op_pt->toff&3]*recipsamp);
-		op_pt->decaymul = (fltype)(pow(FL2,f*pow(FL2,(fltype)(decayrate+(op_pt->toff>>2)))));
+		op_pt->decaymul = decrel_mul[op_pt->toff&3][decayrate+(op_pt->toff>>2)];
 		Bits steps = (decayrate*4 + op_pt->toff) >> 2;
 		op_pt->env_step_d = (1<<(steps<=12?12-steps:0))-1;
 	} else {
@@ -524,8 +529,7 @@ void change_releaserate(Bitu regbase, op_type* op_pt) {
 	Bits releaserate = adlibreg[ARC_SUSL_RELR+regbase]&15;
 	// releasemul should be 1.0 when releaserate==0
 	if (releaserate) {
-		fltype f = (fltype)(-7.4493*decrelconst[op_pt->toff&3]*recipsamp);
-		op_pt->releasemul = (fltype)(pow(FL2,f*pow(FL2,(fltype)(releaserate+(op_pt->toff>>2)))));
+		op_pt->releasemul = decrel_mul[op_pt->toff&3][releaserate+(op_pt->toff>>2)];
 		Bits steps = (releaserate*4 + op_pt->toff) >> 2;
 		op_pt->env_step_r = (1<<(steps<=12?12-steps:0))-1;
 	} else {
@@ -596,7 +600,7 @@ void change_frequency(Bitu chanbase, Bitu regbase, op_type* op_pt) {
 	// 40+a0+b0:
 	fltype vol_in = (fltype)((fltype)(adlibreg[ARC_KSL_OUTLEV+regbase]&63) +
 							kslmul[adlibreg[ARC_KSL_OUTLEV+regbase]>>6]*kslev[oct][frn>>6]);
-	op_pt->vol = (fltype)(pow(FL2,(fltype)(vol_in * -0.125 - 14)));
+	op_pt->vol = vol_tab[(Bit32u)(vol_in*4)];
 
 	// operator frequency changed, care about features that depend on it
 	change_attackrate(regbase,op_pt);
@@ -672,6 +676,18 @@ void adlib_init(Bit32u samplerate) {
 	recipsamp = 1.0 / (fltype)int_samplerate;
 	for (i=15;i>=0;i--) {
 		frqmul[i] = (fltype)(frqmul_tab[i]*INTFREQU/(fltype)WAVEPREC*(fltype)FIXEDPT*recipsamp);
+	}
+
+	for (i=0;i<4;i++) {
+		fltype f = (fltype)(-7.4493*decrelconst[i]*recipsamp);
+		for (j=0;j<RATES;j++) {
+			attack_f[i][j] = (fltype)(pow(FL2,(fltype)j-1)*attackconst[i]*recipsamp);
+			decrel_mul[i][j] = (fltype)(pow(FL2,f*pow(FL2,(fltype)j)));
+		}
+	}
+	for (i=0;i<VOLUMES;i++) {
+		fltype vol_in = (fltype)i/4;
+		vol_tab[i] = (fltype)(pow(FL2,(fltype)(vol_in * -0.125 - 14)));
 	}
 
 	status = 0;
@@ -1166,7 +1182,7 @@ void adlib_getsample(Bit16s* sndptr, Bits numsamples) {
 					// calculate channel output
 					for (i=0;i<endsamples;i++) {
 						operator_advance(&cptr[9],vibval1[i]);
-						opfuncs[cptr[9].op_state](&cptr[9]);
+						operator_envelope(&cptr[9]);
 						operator_output(&cptr[9],0,tremval1[i]);
 						
 						Bit32s chanval = cptr[9].cval*2;
@@ -1194,11 +1210,11 @@ void adlib_getsample(Bit16s* sndptr, Bits numsamples) {
 					// calculate channel output
 					for (i=0;i<endsamples;i++) {
 						operator_advance(&cptr[0],vibval1[i]);
-						opfuncs[cptr[0].op_state](&cptr[0]);
+						operator_envelope(&cptr[0]);
 						operator_output(&cptr[0],(cptr[0].lastcval+cptr[0].cval)*cptr[0].mfbi/2,tremval1[i]);
 
 						operator_advance(&cptr[9],vibval2[i]);
-						opfuncs[cptr[9].op_state](&cptr[9]);
+						operator_envelope(&cptr[9]);
 						operator_output(&cptr[9],cptr[0].cval*FIXEDPT,tremval2[i]);
 						
 						Bit32s chanval = cptr[9].cval*2;
@@ -1222,7 +1238,7 @@ void adlib_getsample(Bit16s* sndptr, Bits numsamples) {
 				// calculate channel output
 				for (i=0;i<endsamples;i++) {
 					operator_advance(&cptr[0],vibval3[i]);
-					opfuncs[cptr[0].op_state](&cptr[0]);		//TomTom
+					operator_envelope(&cptr[0]);		//TomTom
 					operator_output(&cptr[0],0,tremval3[i]);
 					Bit32s chanval = cptr[0].cval*2;
 					CHANVAL_OUT
@@ -1263,13 +1279,13 @@ void adlib_getsample(Bit16s* sndptr, Bits numsamples) {
 				for (i=0;i<endsamples;i++) {
 					operator_advance_drums(&op[7],vibval1[i],&op[7+9],vibval2[i],&op[8+9],vibval4[i]);
 
-					opfuncs[op[7].op_state](&op[7]);			//Hihat
+					operator_envelope(&op[7]);			//Hihat
 					operator_output(&op[7],0,tremval1[i]);
 
-					opfuncs[op[7+9].op_state](&op[7+9]);		//Snare
+					operator_envelope(&op[7+9]);		//Snare
 					operator_output(&op[7+9],0,tremval2[i]);
 
-					opfuncs[op[8+9].op_state](&op[8+9]);		//Cymbal
+					operator_envelope(&op[8+9]);		//Cymbal
 					operator_output(&op[8+9],0,tremval4[i]);
 
 					Bit32s chanval = (op[7].cval + op[7+9].cval + op[8+9].cval)*2;
@@ -1318,7 +1334,7 @@ void adlib_getsample(Bit16s* sndptr, Bits numsamples) {
 							// calculate channel output
 							for (i=0;i<endsamples;i++) {
 								operator_advance(&cptr[0],vibval1[i]);
-								opfuncs[cptr[0].op_state](&cptr[0]);
+								operator_envelope(&cptr[0]);
 								operator_output(&cptr[0],(cptr[0].lastcval+cptr[0].cval)*cptr[0].mfbi/2,tremval1[i]);
 
 								Bit32s chanval = cptr[0].cval;
@@ -1340,11 +1356,11 @@ void adlib_getsample(Bit16s* sndptr, Bits numsamples) {
 							// calculate channel output
 							for (i=0;i<endsamples;i++) {
 								operator_advance(&cptr[9],vibval1[i]);
-								opfuncs[cptr[9].op_state](&cptr[9]);
+								operator_envelope(&cptr[9]);
 								operator_output(&cptr[9],0,tremval1[i]);
 
 								operator_advance(&cptr[3],0);
-								opfuncs[cptr[3].op_state](&cptr[3]);
+								operator_envelope(&cptr[3]);
 								operator_output(&cptr[3],cptr[9].cval*FIXEDPT,tremval2[i]);
 
 								Bit32s chanval = cptr[3].cval;
@@ -1359,7 +1375,7 @@ void adlib_getsample(Bit16s* sndptr, Bits numsamples) {
 							// calculate channel output
 							for (i=0;i<endsamples;i++) {
 								operator_advance(&cptr[3+9],0);
-								opfuncs[cptr[3+9].op_state](&cptr[3+9]);
+								operator_envelope(&cptr[3+9]);
 								operator_output(&cptr[3+9],0,tremval1[i]);
 
 								Bit32s chanval = cptr[3+9].cval;
@@ -1380,7 +1396,7 @@ void adlib_getsample(Bit16s* sndptr, Bits numsamples) {
 							// calculate channel output
 							for (i=0;i<endsamples;i++) {
 								operator_advance(&cptr[0],vibval1[i]);
-								opfuncs[cptr[0].op_state](&cptr[0]);
+								operator_envelope(&cptr[0]);
 								operator_output(&cptr[0],(cptr[0].lastcval+cptr[0].cval)*cptr[0].mfbi/2,tremval1[i]);
 
 								Bit32s chanval = cptr[0].cval;
@@ -1404,15 +1420,15 @@ void adlib_getsample(Bit16s* sndptr, Bits numsamples) {
 							// calculate channel output
 							for (i=0;i<endsamples;i++) {
 								operator_advance(&cptr[9],vibval1[i]);
-								opfuncs[cptr[9].op_state](&cptr[9]);
+								operator_envelope(&cptr[9]);
 								operator_output(&cptr[9],0,tremval1[i]);
 
 								operator_advance(&cptr[3],0);
-								opfuncs[cptr[3].op_state](&cptr[3]);
+								operator_envelope(&cptr[3]);
 								operator_output(&cptr[3],cptr[9].cval*FIXEDPT,tremval2[i]);
 
 								operator_advance(&cptr[3+9],0);
-								opfuncs[cptr[3+9].op_state](&cptr[3+9]);
+								operator_envelope(&cptr[3+9]);
 								operator_output(&cptr[3+9],cptr[3].cval*FIXEDPT,tremval3[i]);
 
 								Bit32s chanval = cptr[3+9].cval;
@@ -1444,12 +1460,12 @@ void adlib_getsample(Bit16s* sndptr, Bits numsamples) {
 				for (i=0;i<endsamples;i++) {
 					// carrier1
 					operator_advance(&cptr[0],vibval1[i]);
-					opfuncs[cptr[0].op_state](&cptr[0]);
+					operator_envelope(&cptr[0]);
 					operator_output(&cptr[0],(cptr[0].lastcval+cptr[0].cval)*cptr[0].mfbi/2,tremval1[i]);
 
 					// carrier2
 					operator_advance(&cptr[9],vibval2[i]);
-					opfuncs[cptr[9].op_state](&cptr[9]);
+					operator_envelope(&cptr[9]);
 					operator_output(&cptr[9],0,tremval2[i]);
 
 					Bit32s chanval = cptr[9].cval + cptr[0].cval;
@@ -1479,11 +1495,11 @@ void adlib_getsample(Bit16s* sndptr, Bits numsamples) {
 							// calculate channel output
 							for (i=0;i<endsamples;i++) {
 								operator_advance(&cptr[0],vibval1[i]);
-								opfuncs[cptr[0].op_state](&cptr[0]);
+								operator_envelope(&cptr[0]);
 								operator_output(&cptr[0],(cptr[0].lastcval+cptr[0].cval)*cptr[0].mfbi/2,tremval1[i]);
 
 								operator_advance(&cptr[9],vibval2[i]);
-								opfuncs[cptr[9].op_state](&cptr[9]);
+								operator_envelope(&cptr[9]);
 								operator_output(&cptr[9],cptr[0].cval*FIXEDPT,tremval2[i]);
 
 								Bit32s chanval = cptr[9].cval;
@@ -1500,11 +1516,11 @@ void adlib_getsample(Bit16s* sndptr, Bits numsamples) {
 							// calculate channel output
 							for (i=0;i<endsamples;i++) {
 								operator_advance(&cptr[3],0);
-								opfuncs[cptr[3].op_state](&cptr[3]);
+								operator_envelope(&cptr[3]);
 								operator_output(&cptr[3],0,tremval1[i]);
 
 								operator_advance(&cptr[3+9],0);
-								opfuncs[cptr[3+9].op_state](&cptr[3+9]);
+								operator_envelope(&cptr[3+9]);
 								operator_output(&cptr[3+9],cptr[3].cval*FIXEDPT,tremval2[i]);
 
 								Bit32s chanval = cptr[3+9].cval;
@@ -1538,19 +1554,19 @@ void adlib_getsample(Bit16s* sndptr, Bits numsamples) {
 							// calculate channel output
 							for (i=0;i<endsamples;i++) {
 								operator_advance(&cptr[0],vibval1[i]);
-								opfuncs[cptr[0].op_state](&cptr[0]);
+								operator_envelope(&cptr[0]);
 								operator_output(&cptr[0],(cptr[0].lastcval+cptr[0].cval)*cptr[0].mfbi/2,tremval1[i]);
 
 								operator_advance(&cptr[9],vibval2[i]);
-								opfuncs[cptr[9].op_state](&cptr[9]);
+								operator_envelope(&cptr[9]);
 								operator_output(&cptr[9],cptr[0].cval*FIXEDPT,tremval2[i]);
 
 								operator_advance(&cptr[3],0);
-								opfuncs[cptr[3].op_state](&cptr[3]);
+								operator_envelope(&cptr[3]);
 								operator_output(&cptr[3],cptr[9].cval*FIXEDPT,tremval3[i]);
 
 								operator_advance(&cptr[3+9],0);
-								opfuncs[cptr[3+9].op_state](&cptr[3+9]);
+								operator_envelope(&cptr[3+9]);
 								operator_output(&cptr[3+9],cptr[3].cval*FIXEDPT,tremval4[i]);
 
 								Bit32s chanval = cptr[3+9].cval;
@@ -1582,12 +1598,12 @@ void adlib_getsample(Bit16s* sndptr, Bits numsamples) {
 				for (i=0;i<endsamples;i++) {
 					// modulator
 					operator_advance(&cptr[0],vibval1[i]);
-					opfuncs[cptr[0].op_state](&cptr[0]);
+					operator_envelope(&cptr[0]);
 					operator_output(&cptr[0],(cptr[0].lastcval+cptr[0].cval)*cptr[0].mfbi/2,tremval1[i]);
 
 					// carrier
 					operator_advance(&cptr[9],vibval2[i]);
-					opfuncs[cptr[9].op_state](&cptr[9]);
+					operator_envelope(&cptr[9]);
 					operator_output(&cptr[9],cptr[0].cval*FIXEDPT,tremval2[i]);
 
 					Bit32s chanval = cptr[9].cval;

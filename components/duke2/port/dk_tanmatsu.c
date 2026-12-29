@@ -125,6 +125,7 @@ static void game_task(void* arg) {
     for (int i = 0; i < 3; i++) {
         pictures[i] = tpk_display_alloc_buffer(DKP_MAX_W, DKP_MAX_H);
     }
+    tpk_display_set_pixel_aspect(0.95f);  // as show() asks for: the log then names the real size
     if (pictures[0] == NULL || pictures[1] == NULL || pictures[2] == NULL ||
         tpk_display_init(DKP_MAX_W, DKP_MAX_H) != ESP_OK) {
         dkp_exit(1, "error: could not start the display");
