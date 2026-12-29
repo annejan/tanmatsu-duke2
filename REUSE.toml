@@ -1,10 +1,10 @@
 version = 1
 
-# Titus the Fox (OpenTitus) for Tanmatsu. See LICENSE for the overview.
+# Duke Nukem II for Tanmatsu. See LICENSE for the overview.
 # Source files carry their own SPDX headers; this file covers the rest.
 #
 # `reuse lint` checks this repository (tools/reuse-check.sh). The submodules
-# (opentitus and port-kit) are other repositories, with their own licence files. `reuse lint` skips them. The
+# (rigel, d2r and port-kit) are other repositories, with their own licence files. `reuse lint` skips them. The
 # entries for them below say which licence the parts in the app binary have.
 #
 # When more than one entry matches a file, the last one counts. So the
@@ -53,12 +53,19 @@ SPDX-License-Identifier = "CC0-1.0"
 
 # The submodules. Only the parts that go into the app binary are listed.
 
-# OpenTitus: GPL-3.0-or-later (the header of each file).
+# RigelEngine: only src/game_logic_classic and two headers are built.
 [[annotations]]
-path = "components/duke2/opentitus/**"
+path = "components/duke2/rigel/**"
 precedence = "closest"
-SPDX-FileCopyrightText = "2008-2011 The OpenTitus team"
-SPDX-License-Identifier = "GPL-3.0-or-later"
+SPDX-FileCopyrightText = "2016-2022 Nikolai Wuttke"
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# Duke2Reconstructed.
+[[annotations]]
+path = "components/duke2/d2r/**"
+precedence = "closest"
+SPDX-FileCopyrightText = "2022 Nikolai Wuttke"
+SPDX-License-Identifier = "GPL-2.0-or-later"
 
 # The AdLib emulator, copied and changed.
 [[annotations]]

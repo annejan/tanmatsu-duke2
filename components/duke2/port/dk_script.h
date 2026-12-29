@@ -11,6 +11,9 @@
 //   down <number>   a key goes down and stays down
 //   up <number>
 //   pad <buttons>   the gamepad's buttons (DKP_PAD_*), until the next line
+//   test <number>   not in a release: 1 finishes the level (the last one: the
+//                   episode), 2 kills Duke, 3 gives him 100000 points,
+//                   11 to 14 end the level and go to the first one of an episode
 //   shot            keep the picture that is on the screen
 //   quit            as the power button
 //   end             stop the program

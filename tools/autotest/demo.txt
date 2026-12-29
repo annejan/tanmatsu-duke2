@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+# SPDX-License-Identifier: MIT
+#
+# demo: nobody touches the game. The films and the story, then the recorded game
+# of four levels: the log must name episode 5, level 1 to 4.
+# Written by make.py.
+8000 key 57
+36000 shot
+64000 shot
+92000 shot
+120000 shot
+148000 shot
+176000 shot
+204000 shot
+232000 shot
+260000 shot
+288000 shot
+316000 shot
+344000 shot
+372000 shot
+400000 shot
+428000 shot
+456000 shot
+484000 shot
+512000 shot
+540000 shot
+568000 shot
+571000 quit
+579000 end

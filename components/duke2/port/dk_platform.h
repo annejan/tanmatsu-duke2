@@ -22,6 +22,7 @@ typedef enum {
     DKP_KEY_UP,
     DKP_PAD,  // code: all buttons of the gamepad that are down now (dk_pad.h)
     DKP_QUIT,
+    DKP_TEST,  // from a script: dk_test()
 } dkp_event_type_t;
 
 typedef struct {

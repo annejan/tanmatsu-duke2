@@ -1,0 +1,99 @@
+# SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+# SPDX-License-Identifier: MIT
+#
+# play: level 1 with keys and with the gamepad, save, restore, the options, the
+# level's end (not in a release build), level 2, and the power button's quit.
+# Written by make.py.
+8000 key 57
+9000 key 57
+10000 key 57
+11000 key 57
+12000 key 57
+13000 key 57
+14000 key 57
+15000 key 57
+16000 key 57
+17000 key 57
+18000 key 57
+19000 key 57
+20000 key 57
+21000 key 57
+22000 key 57
+23000 key 57
+27000 shot
+27500 down 77
+29300 up 77
+29600 shot
+30000 key 56
+30400 key 56
+30800 key 56
+31200 key 56
+31400 down 77
+31900 down 29
+32150 up 29
+32350 key 56
+32850 down 29
+33100 up 29
+33300 key 56
+33800 down 29
+34050 up 29
+34250 key 56
+34750 down 29
+35000 up 29
+35200 key 56
+35700 down 29
+35950 up 29
+36150 key 56
+36650 down 29
+36900 up 29
+37100 key 56
+37200 shot
+37700 up 77
+38200 key 60
+39400 shot
+39700 key 28
+40000 key 20
+40300 key 18
+40600 key 31
+40900 key 20
+41200 shot
+41500 key 28
+45500 shot
+46000 pad 64
+46080 pad 0
+47580 shot
+47880 pad 1
+47960 pad 0
+52960 shot
+53260 pad 8192
+54760 pad 8193
+55060 pad 8194
+55360 shot
+56060 pad 0
+56560 pad 8
+56640 pad 0
+58140 shot
+58440 pad 32
+58520 pad 0
+60520 pad 16
+60600 pad 0
+61400 shot
+61700 pad 16
+61780 pad 0
+63280 test 1
+71280 shot
+72280 key 57
+73280 key 57
+74280 key 57
+75280 key 57
+76280 key 57
+77280 key 57
+78280 key 57
+79280 key 57
+80280 key 57
+81280 key 57
+82280 key 57
+83280 key 57
+88280 shot
+91280 quit
+99280 end

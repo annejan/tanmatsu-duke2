@@ -36,6 +36,9 @@ void dk_progress_bar(void);
 
 char* dk_ultoa(uint32_t value, char* text);
 
+// What a script asks for, to see the rest of the game: see dk_script.h.
+void dk_test(uint32_t number);
+
 // A line for the log.
 void dk_note(const char* format, ...) __attribute__((format(printf, 1, 2)));
 

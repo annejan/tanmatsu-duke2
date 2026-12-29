@@ -1,0 +1,150 @@
+# Notes
+
+## Decisions
+
+| What | Choice | Why |
+|---|---|---|
+| Rules of the game | RigelEngine `src/game_logic_classic` at 30afeff, unchanged | C, one `Context`, no hardware in it |
+| All around it | Duke2Reconstructed (D2R) `SRC` at 980cee9, changed in a copy at configure time | the real menus, score bar, script runner, bonus screens, high scores, demo |
+| Left out of D2R | assembly, DOS files, sound cards, joystick port, film player (Jim Kent's), copy protection, DOS text screens | replaced by `port/`, or of no use here |
+| Not used | RigelEngine's C++ side; mike84/esp32-duke2 (read only, no code taken) | needs OpenGL; leaves out films, lasting saves and bonus screens |
+| Picture | the EGA card's memory with one byte a pixel (`port/dk_ega.c`), 320x200 | the shell draws through EGA registers and hidden pages |
+| Shape | 800x475 (default) or 640x480 (4:3), F5 | fills the panel; the original was 4:3 |
+| Speed | a step takes `speed / 120` s: 15 a second at the normal speed 8 | RigelEngine's author measured 15 on real PCs |
+| Smooth scrolling | none | first the original's movement |
+| Music | IMF at 280 Hz through DOSBox's OPL2 in `float` | as in tanmatsu-titus |
+| Effects | the option of the game: Sound Blaster (VOC, with ADPCM), AdLib, PC speaker | on without an options file: Sound Blaster and music |
+| First screens | kept: Apogee's notice, HYPE at the first run, logo, films, story, demo | it is the game's own start |
+
+### How the two halves fit
+
+Both came from the same disassembly, so they have the same names and the same
+numbers for actors and sounds (compared, equal). Rigel's functions are renamed
+with a prefix header (`port/rg_names.h`). D2R's global variables that Rigel has
+in its `Context` are macros on that one `Context` (`port/dk_shell.h`).
+`port/dk_logic.c` has Rigel's hooks, and all that goes from one half to the
+other: messages, score bar, water, boss music.
+
+`components/duke2/sources.cmake` holds each change to D2R. The build stops when
+a line to change is not found.
+
+### Saves
+
+The files have the names and the content of the original (`NUKEM2.-S1` to `-S8`,
+`-NM`, `-V1` to `-V4`, `-GT`). A file is first written whole to `DUKE2-xx.NEW`
+with a sum at its end, then to its own name. At every moment one of the two is
+whole; the next start finishes the job. When a write fails, the game says so,
+and the old file stays. The files `-ST`, `-SB` and `-SZ` (start of the level,
+backup, beacon) stay in memory: the original writes one at each level.
+
+`/sd/dosbox/duke2` is only read. Saved games in it are not taken over.
+
+## Licence position
+
+- Duke2Reconstructed and RigelEngine's `game_logic_classic`: the headers say
+  GPL, version 2 or later. The author made both from a disassembly of
+  `NUKEM2.EXE`, and says so in the headers. D2R's headers name Apogee's
+  copyright on the game (1993) and Scott Smitelli's Cosmore (MIT).
+- The owners of the game have not published its source and have not given a
+  licence for these reconstructions. A GPL header cannot give what its author
+  does not have. This is a risk that no notice removes. The owner of this port
+  decides whether it is published.
+- `VIDEO2.C` of D2R has Jim Kent's FLIC code. It is not built;
+  `port/dk_flic.c` is our own, written from the file format.
+- AdLib emulator: LGPL-2.1-or-later. ESP-IDF: Apache-2.0. So the app as a whole
+  is under GPL-3.0-or-later.
+- No game data in the repository or the app.
+
+## Memory
+
+| Where | What | Bytes |
+|---|---|---|
+| PSRAM, static | `Context` 425,656, EGA memory 524,288, decoded effects 98,304, the rest | 1,075,056 |
+| PSRAM, allocated | `NUKEM2.CMP` whole | 5,496,675 |
+| | the game's own memory (`MEMORY.C`) | 390,000, at most 375,806 used |
+| | a film while it plays | up to 240,848 |
+| | three pictures of the port, two of the panel | about 1.9 MB |
+| Internal, static | code in IRAM, data | about 122,000 |
+
+Estimate: about 22 MB of PSRAM stays free. Not measured on the badge.
+
+## Measured on a PC
+
+`tools/tests/run.sh`, with AddressSanitizer and UndefinedBehaviorSanitizer
+(shifts of negative numbers and alignment not checked: GCC and the P4 define
+them; a run of the demo with the alignment check found none). All without a
+finding:
+
+| What | Result |
+|---|---|
+| The recorded game of the original (`NUKEM2.MNI`, four levels) | plays to its end, three level ends included: one step or one random number that differs would lose it |
+| Each of the 32 levels, 60 s of random keys each | ends in every level |
+| The four episodes by script, all bonus screens, the four endings, high scores | right by eye |
+| Menus with keys alone, and with the gamepad's buttons alone | every entry reached; a name typed with both |
+| Save, restore, options, key dialog, speed, help, pause, quit | right |
+| Without the films | the game goes on |
+| A save cut off at each byte (115 places) | the old or the new save, whole |
+| A card that takes nothing | a message, the old save stays |
+| `char` signed and unsigned | the same pictures and the same sound |
+| Sound | effects about as loud as music; 14 samples clipped in 11 minutes |
+
+"By eye" means pictures of a script's run. Nothing was compared with the
+original program on DOS.
+
+## Known differences from the original
+
+- Letters N-U-K-E-M are counted by Rigel in `gmMerchCollected`; it is the
+  number for bonus 4.
+- The pause after Page Up and Page Down is gone in Rigel. The badge has no
+  such keys.
+- A key changes at most once in a step, and a tap counts for at least one
+  step.
+- No joystick calibration: the menu entry says that a gamepad works as it is.
+- "Ordering Information" is the original text. Its addresses are from 1993.
+
+## Not tested
+
+- Anything on the badge: speed, sound, keys, gamepad, power button, card.
+- Play by a person: the feel at 15 steps a second, two keys at once.
+- A level finished by hand. The tests end levels with a test order; the
+  recorded game ends three by itself.
+- The bosses. The random keys reach their levels; nobody beat one.
+- A beacon (restart in the middle of a level) with a death after it.
+
+## Test on the badge
+
+`tools/autotest/play.txt` (99 s), `tour.txt` (800 s, test build) and `demo.txt`
+(579 s): copy one to `/sd/duke2/script.txt`, start the app, and it ends in the
+launcher by itself. Take `script.txt` away afterwards.
+
+## Builds
+
+| Date | Build | State |
+|---|---|---|
+
+## Lessons for the skill
+
+- Two reconstructions from one disassembly fit together: Rigel's C logic has no
+  shell, D2R has the shell in 16-bit C. Macros on the one state structure, plus
+  a rename header for the functions that both have, joined them without a
+  change to either. Source: `components/duke2/port/dk_shell.h`, `rg_names.h`.
+  Badge: no. Belongs: scaffold/patching.md.
+- A game with a recorded demo carries its own test of the logic: played by the
+  ported code, it stays in step to the last level or it does not. Look for one
+  before writing a comparison. Source: `tools/autotest/demo.txt`. Badge: no.
+  Belongs: diagnostics.md.
+- A test order in a script ("finish this level") must wait for the next step of
+  a level. Given at a fixed time it lands on a loading screen as soon as a
+  bonus screen takes longer. Source: `port/dk_shell.c`, `test_wanted`. Badge:
+  no. Belongs: diagnostics.md.
+- To start a level by script from any state of the first screens, look for a key
+  that goes on in every screen and does nothing in the level (here: Space). A
+  count of presses then need not be right. Source: `tools/autotest/make.py`.
+  Badge: no. Belongs: diagnostics.md.
+- The scratchpad folder is shared by all agents of a session. Names such as
+  `idf.log`, `a.txt` and `hb.sh` were used by three ports at once, and files
+  were overwritten. Make a folder with the port's name there first. Source:
+  this port, 29 December 2026. Badge: no. Belongs: delegation.md.
+- GOG no longer sells Duke Nukem 1 and 2: the old product links go to the shop's
+  front page with status 302, not 404. Follow a shop link before it goes into a
+  README. Source: `curl`, 29 December 2026. Badge: no. Belongs: release.md.

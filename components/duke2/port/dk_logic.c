@@ -352,6 +352,23 @@ void dk_progress_bar(void) {
     }
 }
 
+#ifndef DK_RELEASE
+void dk_test(uint32_t number) {
+    if (number == 1) {
+        gmGameState = gmCurrentLevel == 7 ? GS_EPISODE_FINISHED : GS_LEVEL_FINISHED;
+    } else if (number == 2) {
+        gmGameState = GS_PLAYER_DIED;
+    } else if (number == 3) {
+        plScore += 100000;
+    } else if (number >= 11 && number <= 14) {
+        // The level after this one is the first.
+        gmCurrentEpisode = number - 11;
+        gmCurrentLevel   = -1;
+        gmGameState      = GS_LEVEL_FINISHED;
+    }
+}
+#endif
+
 // Pictures and films
 
 void SetPaletteEntry_16(word index, byte r, byte g, byte b) {

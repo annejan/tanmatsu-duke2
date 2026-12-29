@@ -76,6 +76,9 @@ bool dk_script_poll(uint32_t now_ms, dkp_event_t* ev) {
         } else if (strcmp(l->what, "pad") == 0) {
             *ev = (dkp_event_t){DKP_PAD, l->a};
             return true;
+        } else if (strcmp(l->what, "test") == 0) {
+            *ev = (dkp_event_t){DKP_TEST, l->a};
+            return true;
         } else if (strcmp(l->what, "shot") == 0) {
             shot = true;
         } else if (strcmp(l->what, "end") == 0) {

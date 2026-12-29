@@ -192,6 +192,10 @@ static void pad_text(uint32_t button) {
     }
 }
 
+#ifndef DK_RELEASE
+static uint32_t test_wanted;  // waits for the next step of a level
+#endif
+
 static void release_button(int i) {
     const uint8_t code = pad_key[i];
     pad_key[i]         = 0;
@@ -291,6 +295,11 @@ static bool next_key(key_event_t* k) {
                 break;
             case DKP_QUIT:
                 dk_leave();
+#ifndef DK_RELEASE
+            case DKP_TEST:
+                test_wanted = ev.code;
+                break;
+#endif
             default:
                 break;
         }
@@ -430,6 +439,12 @@ void dk_frame_wait(uint16_t count) {
     const uint32_t now = dkp_ticks_ms();
     // The next step is one period after this one should have been.
     last_step = now - last_step < 2 * period ? last_step + period : now;
+#ifndef DK_RELEASE
+    if (test_wanted != 0) {
+        dk_test(test_wanted);
+        test_wanted = 0;
+    }
+#endif
 }
 
 // The rest
