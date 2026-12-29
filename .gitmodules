@@ -1,0 +1,9 @@
+[submodule "components/duke2/rigel"]
+	path = components/duke2/rigel
+	url = https://github.com/lethal-guitar/RigelEngine
+[submodule "components/duke2/d2r"]
+	path = components/duke2/d2r
+	url = https://github.com/lethal-guitar/Duke2Reconstructed
+[submodule "port-kit"]
+	path = port-kit
+	url = https://github.com/annejan/tanmatsu-port-kit

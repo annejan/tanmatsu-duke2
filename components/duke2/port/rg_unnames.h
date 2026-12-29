@@ -1,0 +1,62 @@
+// SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+// SPDX-License-Identifier: MIT
+//
+// Takes rg_names.h back, after rigel's game.h.
+
+#undef Sign
+#undef RandomNumber
+#undef MM_Init
+#undef MM_PushChunk
+#undef InitParticleSystem
+#undef SpawnParticles
+#undef UpdateAndDrawParticles
+#undef ClearParticles
+#undef GiveScore
+#undef Map_DestroySection
+#undef DamagePlayer
+#undef InstaKillPlayer
+#undef CheckWorldCollision
+#undef AreSpritesTouching
+#undef ApplyWorldCollision
+#undef FindPlayerShotInRect
+#undef PlaySoundIfOnScreen
+#undef IsActorOnScreen
+#undef IsSpriteOnScreen
+#undef Boss3_IsTouchingPlayer
+#undef PlayerInRange
+#undef SpawnEffect
+#undef SpawnDestructionEffects
+#undef SpawnBurnEffect
+#undef SpawnPlayerShot
+#undef SpawnActor
+#undef SpawnActorInSlot
+#undef InitActorState
+#undef UpdatePlayer
+#undef UpdateMovingMapParts
+#undef UpdateAndDrawActors
+#undef UpdateAndDrawPlayerShots
+#undef UpdateAndDrawEffects
+#undef UpdateAndDrawTileDebris
+#undef UpdateAndDrawGame
+#undef TestShotCollision
+#undef HandleActorShotCollision
+#undef ResetEffectsAndPlayerShots
+#undef ResetGameState
+#undef CenterViewOnPlayer
+#undef SpawnLevelActors
+#undef Map_GetTile
+#undef Map_SetTile
+#undef RaiseError
+#undef ShowInGameMessage
+#undef ShowLevelSpecificHint
+#undef ShowTutorial
+#undef DrawActor
+#undef DrawWaterArea
+#undef DrawTileDebris
+#undef SetPixel
+#undef HUD_ShowOnRadar
+#undef AddInventoryItem
+#undef RemoveFromInventory
+#undef SetScreenShift
+#undef PlaySound
+#undef StopMusic

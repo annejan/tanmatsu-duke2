@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+# SPDX-License-Identifier: MIT
+#
+# The game's static data without start values goes to PSRAM: rigel's Context
+# is 425 KB, the EGA card's memory 512 KB, the decoded sounds 96 KB. The
+# AdLib emulator, which the audio task runs, and the badge's side stay in
+# internal RAM.
+
+[scheme:dk_extram_bss]
+entries:
+    bss -> extern_ram
+    common -> extern_ram
+
+[mapping:duke2]
+archive: libduke2.a
+entries:
+    if ESP_ALLOW_BSS_SEG_EXTERNAL_MEMORY = y:
+        * (dk_extram_bss)
+        adlibemu (default)
+        dk_files (default)
+        dk_script (default)
+        dk_settings (default)
+        dk_shell (default)
+        dk_stats (default)
+        dk_input (default)
+        dk_tanmatsu (default)
