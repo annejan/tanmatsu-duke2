@@ -39,11 +39,35 @@ static void push(dkp_event_type_t type, uint32_t code) {
 
 // The BSP's numbers are those of a PC's keyboard, and the game wants them: a
 // key that a PC sends with E0 in front (the grey arrows, the right Ctrl, the
-// Enter of the number pad) has the number of its twin.
+// Enter of the number pad) has the number of its twin. Not every such key: the
+// badge's volume keys would be the letters B and C.
+static bool has_twin(uint32_t code) {
+    switch (code) {
+        case 0x1C:  // Enter
+        case 0x1D:  // Ctrl
+        case 0x35:  // /
+        case 0x38:  // Alt
+        case 0x47:  // Home
+        case 0x48:  // up
+        case 0x49:  // Page Up
+        case 0x4B:  // left
+        case 0x4D:  // right
+        case 0x4F:  // End
+        case 0x50:  // down
+        case 0x51:  // Page Down
+        case 0x52:  // Insert
+        case 0x53:  // Delete
+            return true;
+        default:
+            return false;
+    }
+}
+
 static void handle_scancode(uint32_t code) {
     const bool pressed = (code & BSP_INPUT_SCANCODE_RELEASE_MODIFIER) == 0;
+    const bool escaped = (code & 0xFF00) != 0;
     code &= 0x7F;
-    if (code != 0) {
+    if (code != 0 && (!escaped || has_twin(code))) {
         push(pressed ? DKP_KEY_DOWN : DKP_KEY_UP, code);
     }
 }

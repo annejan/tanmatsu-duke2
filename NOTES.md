@@ -145,6 +145,10 @@ launcher by itself. Take `script.txt` away afterwards.
   `idf.log`, `a.txt` and `hb.sh` were used by three ports at once, and files
   were overwritten. Make a folder with the port's name there first. Source:
   this port, 29 December 2026. Badge: no. Belongs: delegation.md.
+- `scancode & 0x7F` turns the badge's volume keys into letters: `E0 30` is B and
+  `E0 2E` is C. A game that takes PC scancodes as they are needs a list of the
+  E0 keys that may pass. Source: `port/dk_input.c`, `has_twin()`; found by
+  reading. Badge: no. Belongs: input.md.
 - GOG no longer sells Duke Nukem 1 and 2: the old product links go to the shop's
   front page with status 302, not 404. Follow a shop link before it goes into a
   README. Source: `curl`, 29 December 2026. Badge: no. Belongs: release.md.
