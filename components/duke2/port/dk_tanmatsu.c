@@ -137,7 +137,6 @@ static void game_task(void* arg) {
 // The port's part of the heartbeat line: where the time goes.
 static void extra(char* text, size_t size) {
     static int64_t  last_us;
-    static uint32_t last_idle[2], last_total;
     dkp_stats_t     s;
     dkp_take_stats(&s);
     const int64_t  now    = esp_timer_get_time();
@@ -146,7 +145,8 @@ static void extra(char* text, size_t size) {
     last_us               = now;
     int idle[2]           = {-1, -1};
 #if CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS
-    const uint32_t total = (uint32_t)portGET_RUN_TIME_COUNTER_VALUE();
+    static uint32_t last_idle[2], last_total;
+    const uint32_t  total = (uint32_t)portGET_RUN_TIME_COUNTER_VALUE();
     for (int c = 0; c < 2; c++) {
         const uint32_t v = (uint32_t)ulTaskGetIdleRunTimeCounterForCore(c);
         if (total != last_total) {
