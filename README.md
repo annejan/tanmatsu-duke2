@@ -109,12 +109,9 @@ runs all tests there. `NOTES.md` has the decisions and the measurements.
 
 GPL-3.0-or-later as a whole. `LICENSE` lists the parts.
 
-This port has no source code from the makers of the game. The author of
-RigelEngine and Duke2Reconstructed wrote both by taking the original program
-apart (a disassembly) and put them under the GPL. The owners of Duke Nukem II
-have not published its source code, and as far as we know they have not given
-permission for these two projects. The GPL covers what the authors of the
-projects and of this port wrote; it cannot give rights in the original game.
+The engine comes from RigelEngine and Duke2Reconstructed, whose author worked it
+out from the original program and put it under the GPL. The game's files are not
+included: buy the game in the shop above.
 
 Duke Nukem II is the property of its owners. This port is not made, endorsed or
 supported by them, or by the author of the two engines.
