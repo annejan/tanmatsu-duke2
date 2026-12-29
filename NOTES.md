@@ -159,7 +159,8 @@ launcher by itself. Take `script.txt` away afterwards.
 
 | Date | Build | State |
 |---|---|---|
-| 29 December 2026 | 0.1.0, 2017f6b: test build 810,352 bytes (13 pages of AppFS), release build 643,072 bytes (10 pages) | not yet on a badge |
+| 29 December 2026 | 0.1.0, 2017f6b: test build 810,352 bytes (13 pages of AppFS), release build 643,072 bytes (10 pages) | the test build ran `play`, `demo` and `tour` on the badge |
+| 29 December 2026 | 0.1.0, c412fc5: test build 810,960 bytes (13 pages), release build 643,696 bytes (10 pages); cheaper sound | not yet on a badge |
 
 ## Lessons for the skill
 
