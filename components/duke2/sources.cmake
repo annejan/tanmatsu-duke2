@@ -162,6 +162,8 @@ extern byte INGAME_PALETTE[];]==])
   dk_check_saved_game();
 ")
 
+    # The sounds of the films have no priority.
+    dk_change(sound.c "= SOUND_PRIORITY[id];" "= id < NUM_SOUNDS ? SOUND_PRIORITY[id] : 0;")
     dk_cut(sound.c "static void pascal PlayBasicSound(ibool useAdLib, word id)" "/** Play sound effect using"
         "static void PlayBasicSound(bool useAdLib, word id)
 {

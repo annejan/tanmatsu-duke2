@@ -78,8 +78,8 @@ static void sample_pad(void) {
     b |= g->buttons.y ? DKP_PAD_Y : 0;
     b |= g->buttons.start ? DKP_PAD_START : 0;
     b |= g->buttons.select ? DKP_PAD_BACK : 0;
-    b |= g->buttons.lb ? DKP_PAD_LB : 0;
-    b |= g->buttons.rb ? DKP_PAD_RB : 0;
+    b |= g->buttons.l1 ? DKP_PAD_LB : 0;
+    b |= g->buttons.r1 ? DKP_PAD_RB : 0;
     b |= g->dpad_up || g->ly < 128 - STICK ? DKP_PAD_UP : 0;
     b |= g->dpad_down || g->ly > 128 + STICK ? DKP_PAD_DOWN : 0;
     b |= g->dpad_left || g->lx < 128 - STICK ? DKP_PAD_LEFT : 0;
