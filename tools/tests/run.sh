@@ -10,6 +10,7 @@ set -uo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
 data=$(realpath "$1")
 work=${2:-$(mktemp -d)}
+mkdir -p "$work" || exit 1
 export DKHOST_FAST=1 ASAN_OPTIONS=detect_leaks=0
 failed=0
 
