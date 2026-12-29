@@ -78,7 +78,7 @@ finding:
 | What | Result |
 |---|---|
 | The recorded game of the original (`NUKEM2.MNI`, four levels) | plays to its end, three level ends included: one step or one random number that differs would lose it |
-| Each of the 32 levels, 60 s of random keys each | ends in every level |
+| Each of the 32 levels with random keys: 60 s with one seed, 150 s with three others | no crash |
 | The four episodes by script, all bonus screens, the four endings, high scores | right by eye |
 | Menus with keys alone, and with the gamepad's buttons alone | every entry reached; a name typed with both |
 | Save, restore, options, key dialog, speed, help, pause, quit | right |
@@ -109,7 +109,8 @@ original program on DOS.
 - A level finished by hand. The tests end levels with a test order; the
   recorded game ends three by itself.
 - The bosses. The random keys reach their levels; nobody beat one.
-- A beacon (restart in the middle of a level) with a death after it.
+- A beacon (restart in the middle of a level) with a death after it: the random
+  keys may have done it, nobody looked.
 
 ## Test on the badge
 
@@ -121,6 +122,7 @@ launcher by itself. Take `script.txt` away afterwards.
 
 | Date | Build | State |
 |---|---|---|
+| 29 December 2026 | 0.1.0, 2017f6b: test build 810,352 bytes (13 pages of AppFS), release build 643,072 bytes (10 pages) | not yet on a badge |
 
 ## Lessons for the skill
 
