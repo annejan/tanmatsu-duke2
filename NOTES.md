@@ -189,6 +189,7 @@ launcher by itself. Take `script.txt` away afterwards.
 |---|---|---|
 | 29 December 2026 | 0.1.0, 2017f6b: test build 810,352 bytes (13 pages of AppFS), release build 643,072 bytes (10 pages) | the test build ran `play`, `demo` and `tour` on the badge |
 | 29 December 2026 | 0.1.0, c412fc5: test build 810,960 bytes (13 pages), release build 643,696 bytes (10 pages); cheaper sound | 30 December 2026: the demo with the test build, sound 166 ms a second in the median and 225 at most (was 491 and 717), engine ended with 0; the release build ran the play script at 14.5 to 15 pictures a second and left cleanly |
+| 31 December 2026 | 0.1.1, 66a23a4: test build 814,096 bytes (13 pages), release build 648,784 bytes (10 pages) | not yet on a badge |
 
 ## Lessons for the skill
 
