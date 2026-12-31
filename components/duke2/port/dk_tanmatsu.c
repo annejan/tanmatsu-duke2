@@ -315,7 +315,13 @@ bool dkp_poll(dkp_event_t* ev) {
 }
 
 bool dkp_audio_start(dkp_audio_fill_t fill) {
-    tpk_audio_set_volume(dk_settings.volume);
+    // app_main() made the first call of tpk_audio_launcher_volume(): this task
+    // has its stack in PSRAM and may not read the flash chip.
+    const bool own    = dk_settings.volume >= 0;
+    const int  volume = own ? dk_settings.volume : tpk_audio_launcher_volume();
+    tpk_audio_set_volume(volume);
+    ESP_LOGI(TAG, "Volume %d, %s", volume, own ? "set in the game" : "the launcher's");
+    tpk_heartbeat_note("volume %d, %s", volume, own ? "set in the game" : "the launcher's");
     return tpk_audio_start(fill) == ESP_OK;
 }
 

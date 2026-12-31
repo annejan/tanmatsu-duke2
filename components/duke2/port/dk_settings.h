@@ -9,7 +9,7 @@
 #include <stdbool.h>
 
 typedef struct {
-    int volume;   // 0 to 100
+    int volume;   // 0 to 100, or -1: the player set none in the game, and the launcher's counts
     int picture;  // 0: fills the panel, 1: the shape of a 4:3 monitor
 } dk_settings_t;
 

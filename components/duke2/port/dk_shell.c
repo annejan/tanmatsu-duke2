@@ -41,7 +41,9 @@ enum {
     KEY_DOWN  = 0x50,
 };
 
-// How long a press lasts at least. The menus look every 7 ticks (50 ms).
+// How long a press lasts at least, and the time between two presses: a menu that
+// does not see the release takes two taps for one. The menus look every 7 ticks
+// (50 ms).
 #define PRESS_MENU_MS 80
 #define PRESS_TEXT_MS 30
 // The panel shows 60 pictures a second.
@@ -51,7 +53,7 @@ static uint16_t     ticks;
 static uint32_t     fast_ticks;
 static uint32_t     last_tick;
 static uint8_t      last_scancode = 0x80;
-static uint32_t     press_ms, picture_ms;
+static uint32_t     change_ms, picture_ms;
 static dk_context_t context;
 
 // Keys
@@ -76,9 +78,7 @@ static void apply_key(key_event_t k, uint32_t now) {
     }
     kbKeyState[k.code] = k.down;
     last_scancode      = k.code | (k.down ? 0 : 0x80);
-    if (k.down) {
-        press_ms = now;
-    }
+    change_ms          = now;
 }
 
 // The gamepad
@@ -373,10 +373,10 @@ void dk_poll(void) {
     }
     move_timers();
 
-    // One key at a time, and a press stays long enough to be seen.
+    // One key at a time, and a press and a release stay long enough to be seen.
     key_event_t    k;
     const uint32_t now = dkp_ticks_ms();
-    if (next_key(&k) && now - press_ms >= (context == DK_CTX_MENU ? PRESS_MENU_MS : PRESS_TEXT_MS)) {
+    if (next_key(&k) && now - change_ms >= (context == DK_CTX_MENU ? PRESS_MENU_MS : PRESS_TEXT_MS)) {
         take_key();
         apply_key(k, now);
     }

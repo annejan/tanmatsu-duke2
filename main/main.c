@@ -27,6 +27,7 @@
 #include "pax_fonts.h"
 #include "pax_gfx.h"
 #include "pax_text.h"
+#include "tpk_audio.h"
 #include "tpk_crashlog.h"
 #include "tpk_heartbeat.h"
 #include "tpk_sdlog.h"
@@ -147,6 +148,11 @@ void app_main(void) {
         return;
     }
 
+    // Reads the launcher's volume from the flash chip, which the game's task,
+    // with its stack in PSRAM, may not do. The volume that the player set in
+    // the game comes with the settings, before the sound starts.
+    tpk_audio_set_volume(tpk_audio_launcher_volume());
+
     if (mount_sd_card() != ESP_OK) {
         if (crashed) {
             bsp_device_restart_to_launcher();
@@ -168,9 +174,9 @@ void app_main(void) {
     esp_app_get_elf_sha256(elf, sizeof(elf));
     ESP_LOGI(TAG, "Duke Nukem II for Tanmatsu %s, ELF %s", app->version, elf);
 
-    // A crash early in start-up must not take its own report with it.
-    tpk_crashlog_report();
-    tpk_crashlog_report_stall();
+    // A crash early in start-up must not take its own report with it. The
+    // release has no log: this file is all that a crash or a stall leaves.
+    tpk_crashlog_report_file(DK_GAME_DIR "/crash.txt");
     tpk_sdlog_flush();
     if (crashed) {
         // For a test with nobody there: does nothing without a record.

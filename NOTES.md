@@ -53,6 +53,34 @@ included; with and without fused multiply-add), and the `play`, `tour` and
 `demo` scripts gave the same sound files and pictures. How much it saves on the
 badge is not measured yet.
 
+### The volume at the start
+
+The game starts at the launcher's volume until the player uses the volume keys;
+then `settings.txt` has a line `volume`. 0.1.0 wrote `volume 100` without being
+asked. A file without the line `version 2` is from 0.1.0: its 100 means "none",
+any other number was set with the keys and stays. The next quit writes the file
+anew, so this happens once.
+
+The game's own mix: the peaks reach full scale, so it cannot be made louder
+without distortion. The average over a second is -20.5 dBFS in level 1 and -15.9
+dBFS in the recorded demo (median). At the launcher's volume 70 it comes out
+about 27 dB below what 0.1.0 played at.
+
+### Quick presses
+
+- The gamepad's sampler takes each change from `badge_hid_look()` and puts it in
+  a queue, so two presses while the game draws a page are two presses.
+- The shell gave a press at least 80 ms, but the release after it one: a menu
+  looks every 50 ms and took two quick taps for one. A release now lasts as long
+  as a press. This was so for keys too. Test: "quick taps" in `run.sh`.
+
+### The stall detector
+
+The release of 0.1.0 had `CONFIG_FREERTOS_USE_TRACE_FACILITY` off, and
+`tpk_crashlog_watch()` did nothing. It is on now, and the report goes to
+`/sd/duke2/crash.txt`. The test builds always had it: no false alarm in 24
+minutes of scripts on the badge. A real standstill was not tried.
+
 ## Licence position
 
 - Duke2Reconstructed and RigelEngine's `game_logic_classic`: the headers say
@@ -163,6 +191,12 @@ launcher by itself. Take `script.txt` away afterwards.
 | 29 December 2026 | 0.1.0, c412fc5: test build 810,960 bytes (13 pages), release build 643,696 bytes (10 pages); cheaper sound | 30 December 2026: the demo with the test build, sound 166 ms a second in the median and 225 at most (was 491 and 717), engine ended with 0; the release build ran the play script at 14.5 to 15 pictures a second and left cleanly |
 
 ## Lessons for the skill
+
+- A key queue that gives each press a minimum time must give the release one
+  too. Two quick taps otherwise leave a gap of 1 ms, and an old menu that polls
+  every 50 ms sees one long press. Test it with press, release, press, release in
+  one moment, and compare the result with slow taps. Source:
+  `port/dk_shell.c`, `tools/tests/run.sh`. Badge: no. Belongs: input.md.
 
 - DOSBox's `adlibemu.c`, also with `fltype` as `float`, has `/16.0` in
   `operator_output` and `0.00000001` in the release phase: both make GCC call

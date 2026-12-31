@@ -9,8 +9,15 @@
 
 #include "dk_platform.h"
 
-dk_settings_t        dk_settings = {.volume = 100, .picture = 0};
-static dk_settings_t saved       = {.volume = -1};
+// The first line of the file. Version 0.1.0 of the game wrote no such line, and
+// its fixed volume without being asked: there that volume means "none".
+#define VERSION_LINE "version"
+#define VERSION      2
+#define OLD_VOLUME   100
+
+dk_settings_t        dk_settings = {.volume = -1, .picture = 0};
+static dk_settings_t saved;
+static bool          on_card;  // `saved` is what the file on the card says
 
 static const struct {
     const char* name;
@@ -28,7 +35,7 @@ static void path_of(char* path, size_t size, const char* name) {
 
 void dk_settings_load(void) {
     char path[200], line[80], name[32];
-    int  value;
+    int  value, version = 1;
     path_of(path, sizeof(path), "settings.txt");
     FILE* f = fopen(path, "r");
     if (f == NULL) {
@@ -43,6 +50,9 @@ void dk_settings_load(void) {
         if (sscanf(line, "%31s %d", name, &value) != 2) {
             continue;
         }
+        if (strcmp(name, VERSION_LINE) == 0) {
+            version = value;
+        }
         for (size_t i = 0; i < ITEMS; i++) {
             if (strcmp(name, items[i].name) == 0 && value >= 0 && value <= items[i].max) {
                 *items[i].value = value;
@@ -50,11 +60,15 @@ void dk_settings_load(void) {
         }
     }
     fclose(f);
-    saved = dk_settings;
+    if (version < VERSION && dk_settings.volume == OLD_VOLUME) {
+        dk_settings.volume = -1;
+    }
+    saved   = dk_settings;
+    on_card = version >= VERSION;  // else the next save writes it anew: this happens once
 }
 
 bool dk_settings_save(void) {
-    if (memcmp(&saved, &dk_settings, sizeof(saved)) == 0) {
+    if (on_card && memcmp(&saved, &dk_settings, sizeof(saved)) == 0) {
         return true;
     }
     char path[200], temp[200];
@@ -66,8 +80,11 @@ bool dk_settings_save(void) {
         return false;
     }
     const dk_settings_t now = dk_settings;
+    fprintf(f, VERSION_LINE " %d\n", VERSION);
     for (size_t i = 0; i < ITEMS; i++) {
-        fprintf(f, "%s %d\n", items[i].name, *items[i].value);
+        if (*items[i].value >= 0) {  // no line for a volume that the player did not set
+            fprintf(f, "%s %d\n", items[i].name, *items[i].value);
+        }
     }
     bool ok = fflush(f) == 0 && ferror(f) == 0;
     fsync(fileno(f));
@@ -80,7 +97,8 @@ bool dk_settings_save(void) {
         unlink(temp);
     }
     if (ok) {
-        saved = now;
+        saved   = now;
+        on_card = true;
     } else {
         dkp_log(true, "The settings could not be saved: is the card full?");
     }

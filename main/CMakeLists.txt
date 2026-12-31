@@ -10,6 +10,7 @@ idf_component_register(
 		badge-bsp
 		pax-gfx
 		duke2
+		tpk_audio
 		tpk_sdlog
 		tpk_crashlog
 		tpk_heartbeat

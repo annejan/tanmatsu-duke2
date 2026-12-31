@@ -7,8 +7,9 @@ rules of the game come from
 the score bar, the story and the bonus screens from
 [Duke2Reconstructed](https://github.com/lethal-guitar/Duke2Reconstructed).
 
-**Status:** version 0.1.0. Scripts played it on the badge: all 32 levels, the
-game's own demo, saving and loading.
+**Status:** version 0.1.1. Scripts played version 0.1.0 on the badge: all 32
+levels, the game's own demo, saving and loading. 0.1.1 changes the volume at the
+start and quick presses in menus.
 Nobody has played it by hand yet.
 
 You need the files of the full game. The app and this repository contain no
@@ -46,7 +47,7 @@ Saved games, high scores and options go to the folder `duke2`.
 | F3 (yellow square) | restore |
 | F5 (blue cloud) | shape of the picture: full screen, or 4:3 |
 | P, H, S, M | pause, help, sound on and off, music on and off |
-| Volume keys | volume |
+| Volume keys | volume: the game keeps it. Until then it plays at the launcher's volume |
 | Power button | leave the game |
 
 A saved game starts at the beginning of its level, as in the original.
@@ -68,7 +69,7 @@ one, left takes one away, A is Enter.
 
 ## Tested
 
-On the badge, on 29 December 2026, with a test build and scripts that press the
+On the badge, on 29 December 2026, version 0.1.0, with a test build and scripts that press the
 keys:
 
 - All 32 levels of the four episodes, each for a short time, with the bonus
@@ -81,9 +82,10 @@ keys:
 
 On a PC, with the same code: each level with random keys, all menus with the
 keys alone and with a gamepad's buttons alone, a save cut off at each byte, and
-a full card.
+a full card. Version 0.1.1: the same, and quick presses in a menu and the volume
+at the start.
 
-Not tested: play by hand, the bosses, a USB gamepad on the badge, and the game
+Not tested: version 0.1.1 on the badge, play by hand, the bosses, a USB gamepad on the badge, and the game
 without its films on the badge.
 
 ## Build

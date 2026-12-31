@@ -169,6 +169,7 @@ bool dkp_poll(dkp_event_t* ev) {
 bool dkp_audio_start(dkp_audio_fill_t fill) {
     char name[512];
     snprintf(name, sizeof(name), "%s/sound-44100-s16-stereo.raw", out_dir);
+    printf("host: volume %d\n", dk_settings.volume);
     sound    = fopen(name, "wb");
     fill_fn  = fill;
     sound_on = true;

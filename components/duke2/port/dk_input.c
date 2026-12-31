@@ -8,7 +8,6 @@
 
 #include "dk_input.h"
 
-#include <stdatomic.h>
 #include <string.h>
 
 #include "badge_hid_host.h"
@@ -73,57 +72,52 @@ static void handle_scancode(uint32_t code) {
 }
 
 // The gamepad. A task samples it every 10 ms: the game looks once in a step
-// (67 ms), and a quick tap must not be lost.
+// (67 ms), and in a menu not while it draws a page. No tap may be lost.
 
 // How far the stick must go to count as the D-pad, of 128.
 #define STICK 56
 
-static atomic_uint pad_now;   // the buttons down at the last sample
-static atomic_uint pad_seen;  // and every button down since the game looked
+// What was down at each change, in order: the game may draw a page meanwhile.
+static QueueHandle_t pad_queue;
 
 static void sample_pad(void) {
+    static uint32_t   sent;
     badge_hid_state_t st;
-    badge_hid_get_state(&st);
+    // The next change that was not seen yet, so a tap between two samples counts.
+    badge_hid_look(&st);
     // Not device_connected: the kit clears it when any device leaves, and a
     // gamepad would be dead after a mouse is unplugged. gamepad_seen goes
     // false when the gamepad itself leaves.
-    if (!st.gamepad_seen) {
-        atomic_store(&pad_now, 0);
-        return;
-    }
     const gamepad_report_t* g = &st.gamepad;
-    if (!g->valid) {
+    if (st.gamepad_seen && !g->valid) {
         return;
     }
     uint32_t b = 0;
-    b |= g->buttons.a ? DKP_PAD_A : 0;
-    b |= g->buttons.b ? DKP_PAD_B : 0;
-    b |= g->buttons.x ? DKP_PAD_X : 0;
-    b |= g->buttons.y ? DKP_PAD_Y : 0;
-    b |= g->buttons.start ? DKP_PAD_START : 0;
-    b |= g->buttons.select ? DKP_PAD_BACK : 0;
-    b |= g->buttons.l1 ? DKP_PAD_LB : 0;
-    b |= g->buttons.r1 ? DKP_PAD_RB : 0;
-    b |= g->dpad_up || g->ly < 128 - STICK ? DKP_PAD_UP : 0;
-    b |= g->dpad_down || g->ly > 128 + STICK ? DKP_PAD_DOWN : 0;
-    b |= g->dpad_left || g->lx < 128 - STICK ? DKP_PAD_LEFT : 0;
-    b |= g->dpad_right || g->lx > 128 + STICK ? DKP_PAD_RIGHT : 0;
-    atomic_store(&pad_now, b);
-    atomic_fetch_or(&pad_seen, b);
+    if (st.gamepad_seen) {
+        b |= g->buttons.a ? DKP_PAD_A : 0;
+        b |= g->buttons.b ? DKP_PAD_B : 0;
+        b |= g->buttons.x ? DKP_PAD_X : 0;
+        b |= g->buttons.y ? DKP_PAD_Y : 0;
+        b |= g->buttons.start ? DKP_PAD_START : 0;
+        b |= g->buttons.select ? DKP_PAD_BACK : 0;
+        b |= g->buttons.l1 ? DKP_PAD_LB : 0;
+        b |= g->buttons.r1 ? DKP_PAD_RB : 0;
+        b |= g->dpad_up || g->ly < 128 - STICK ? DKP_PAD_UP : 0;
+        b |= g->dpad_down || g->ly > 128 + STICK ? DKP_PAD_DOWN : 0;
+        b |= g->dpad_left || g->lx < 128 - STICK ? DKP_PAD_LEFT : 0;
+        b |= g->dpad_right || g->lx > 128 + STICK ? DKP_PAD_RIGHT : 0;
+    }
+    // With a full queue the next sample tries again: a button never stays down.
+    if (b != sent && xQueueSend(pad_queue, &b, 0) == pdTRUE) {
+        sent = b;
+    }
 }
 
 static void poll_pad(void) {
-    static uint32_t last;
-    const uint32_t  now  = atomic_load(&pad_now);
-    const uint32_t  seen = atomic_exchange(&pad_seen, 0) | now;
-    if (seen != last) {
-        push(DKP_PAD, seen);
+    uint32_t b;
+    while (pad_queue != NULL && queue_count < QUEUE_SIZE && xQueueReceive(pad_queue, &b, 0) == pdTRUE) {
+        push(DKP_PAD, b);
     }
-    // A tap that is over already.
-    if (now != seen) {
-        push(DKP_PAD, now);
-    }
-    last = now;
 }
 
 // The BSP's input queue has 32 places, and what does not fit is lost. A
@@ -141,6 +135,9 @@ static void drain_task(void* arg) {
             if (event.type == INPUT_EVENT_TYPE_ACTION) {
                 if (event.args_action.type == BSP_INPUT_ACTION_TYPE_POWER_BUTTON && event.args_action.state) {
                     dk_tanmatsu_leave();
+                } else if (event.args_action.type == BSP_INPUT_ACTION_TYPE_AUDIO_JACK && dk_settings.volume < 0) {
+                    // The launcher has a volume for headphones and one for the speaker.
+                    tpk_audio_set_volume(tpk_audio_launcher_volume());
                 }
             } else if (event.type == INPUT_EVENT_TYPE_SCANCODE) {
                 xQueueSend(game_queue, &event, 0);
@@ -149,7 +146,7 @@ static void drain_task(void* arg) {
                                  : event.args_navigation.key == BSP_INPUT_NAVIGATION_KEY_VOLUME_DOWN ? -5
                                                                                                      : 0;
                 if (step != 0) {
-                    int volume = dk_settings.volume + step;
+                    int volume = tpk_audio_get_volume() + step;
                     volume     = volume < 0 ? 0 : (volume > 100 ? 100 : volume);
                     dk_settings.volume = volume;
                     tpk_audio_set_volume(volume);
@@ -194,7 +191,8 @@ void dk_input_start(void) {
     ESP_LOGI("dk-input", "Keyboard task: %s", reader != NULL ? "raised" : "NOT FOUND");
 
     game_queue = xQueueCreate(128, sizeof(bsp_input_event_t));
-    if (game_queue == NULL ||
+    pad_queue  = xQueueCreate(64, sizeof(uint32_t));
+    if (game_queue == NULL || pad_queue == NULL ||
         xTaskCreatePinnedToCore(drain_task, "dk-input", 4096, NULL, 6, &drain_handle, 1) != pdPASS) {
         ESP_LOGE("dk-input", "Could not start the input task");
     }
