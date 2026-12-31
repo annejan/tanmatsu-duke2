@@ -14,7 +14,7 @@
   card.
 - tanmatsu-port-kit 0.4.0.
 
-Not tested yet: this version on the badge.
+Tested on the badge by scripts, not by hand. A real gamepad was not tried.
 
 ## 0.1.0
 

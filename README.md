@@ -9,7 +9,7 @@ the score bar, the story and the bonus screens from
 
 **Status:** version 0.1.1. Scripts played version 0.1.0 on the badge: all 32
 levels, the game's own demo, saving and loading. 0.1.1 changes the volume at the
-start and quick presses in menus.
+start and quick presses in menus; scripts ran it on the badge on 31 December 2026.
 Nobody has played it by hand yet.
 
 You need the files of the full game. The app and this repository contain no
@@ -85,8 +85,12 @@ keys alone and with a gamepad's buttons alone, a save cut off at each byte, and
 a full card. Version 0.1.1: the same, and quick presses in a menu and the volume
 at the start.
 
-Not tested: version 0.1.1 on the badge, play by hand, the bosses, a USB gamepad on the badge, and the game
-without its films on the badge.
+On the badge, on 31 December 2026, version 0.1.1, by scripts: the launcher's
+volume at the start, quick presses in the options, and level 1 with saving,
+loading and the options, at 15 pictures a second.
+
+Not tested: 0.1.1 by hand, the bosses, a real USB gamepad on the badge, and the
+game without its films on the badge.
 
 ## Build
 
